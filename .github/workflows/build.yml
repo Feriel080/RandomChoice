@@ -15,6 +15,7 @@ on:
 
 jobs:
   build-android:
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -59,6 +60,7 @@ jobs:
           path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
   
   build-windows:
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: windows-latest
     steps:
       - name: Checkout code
@@ -75,13 +77,17 @@ jobs:
       # Build Windows EXE
       - name: Build Windows
         run: flutter build windows --release
+      
+      - name: Compile installer
+        shell: cmd
+        run: |
+          "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\RandomChoice.iss /DMyAppVersion=${{ github.ref_name }}
 
-      # Upload the Windows EXE (and supporting files)
-      - name: Upload Windows
+      - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: windows-exe
-          path: build/windows/x64/runner/Release/
+          name: RandomChoice-windows
+          path: installer\Output\RandomChoice-Setup.exe
 
   release: 
     needs: [build-android, build-windows]
@@ -103,11 +109,12 @@ jobs:
           name: RandomChoice-windows
           path: artifacts/windows
 
-      - name: Zip Windows build
-        run: |
-          cd artifacts/windows
-          zip -r ../RandomChoice-windows-${{ github.ref_name }}.zip .
-      
+      - name: Download Windows installer
+        uses: actions/download-artifact@v4
+        with:
+          name: RandomChoice-windows
+          path: artifacts/windows
+
       - name: Rename APK
         run: |
           mv artifacts/android/app-arm64-v8a-release.apk artifacts/android/RandomChoice-${{ github.ref_name }}.apk
@@ -130,4 +137,4 @@ jobs:
           body: Release ${{ github.ref_name }}
           files: |
             artifacts/android/RandomChoice-${{ github.ref_name }}.apk
-            artifacts/windows/RandomChoice-windows-${{ github.ref_name }}.zip
+            artifacts/windows/RandomChoice-Setup-${{ github.ref_name }}.exe
