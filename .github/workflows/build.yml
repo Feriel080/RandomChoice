@@ -5,6 +5,11 @@ on:
         branches: [ main ]
         tags:
           - 'v*'
+        paths-ignore:
+          - '**.md'
+          - '**.yaml'
+          - '**.json'
+          - 'README.md'
     workflow_dispatch:
 
 jobs:
@@ -99,7 +104,11 @@ jobs:
       - name: Zip Windows build
         run: |
           cd artifacts/windows
-          zip -r ../windows-release.zip .
+          zip -r ../RandomChoice-windows-${{ github.ref_name }}.zip .
+      
+      - name: Rename APK
+        run: |
+          mv artifacts/android/app-arm64-v8a-release.apk artifacts/android/RandomChoice-${{ github.ref_name }}.apk
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
@@ -108,5 +117,5 @@ jobs:
           name: Release ${{ github.ref_name }}
           body: Release ${{ github.ref_name }}
           files: |
-            artifacts/android/app-arm64-v8a-release.apk
-            artifacts/windows-release.zip
+            artifacts/android/RandomChoice-${{ github.ref_name }}.apk
+            artifacts/windows/RandomChoice-windows-${{ github.ref_name }}.zip
